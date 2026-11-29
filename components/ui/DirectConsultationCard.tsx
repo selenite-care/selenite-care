@@ -19,6 +19,8 @@ export default function DirectConsultationCard({
   isLoading?: boolean;
 }) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  if (!pricing.enabled) return null;
+
   const isPriceAvailable = pricing.currentPrice > 0;
   const displayedPrice = isLoading
     ? "Loading..."

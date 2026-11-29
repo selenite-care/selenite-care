@@ -9,6 +9,7 @@ import {
   sendFacebookCAPIEvent,
   sendGA4Event,
 } from "@/lib/serverAnalytics";
+import { isOneTimeConsultationEnabled } from "@/lib/settings";
 
 export const runtime = "nodejs";
 
@@ -298,43 +299,45 @@ export async function GET(request: Request) {
     }
 
     try {
-      const analyticsUser = await db.user.findUnique({
-        where: {
-          id: consultation.booking.userId,
-        },
-        select: {
-          name: true,
-          email: true,
-          phone: true,
-        },
-      });
+      if (await isOneTimeConsultationEnabled()) {
+        const analyticsUser = await db.user.findUnique({
+          where: {
+            id: consultation.booking.userId,
+          },
+          select: {
+            name: true,
+            email: true,
+            phone: true,
+          },
+        });
 
-      await Promise.allSettled([
-        sendFacebookCAPIEvent({
-          eventName: "Purchase",
-          value: consultation.packagePrice,
-          currency: "BDT",
-          transactionId: consultation.booking.id,
-          email: analyticsUser?.email ?? undefined,
-          phone: analyticsUser?.phone ?? undefined,
-          name: analyticsUser?.name ?? undefined,
-        }),
-        sendGA4Event({
-          eventName: "purchase",
-          value: consultation.packagePrice,
-          currency: "BDT",
-          transactionId: consultation.booking.id,
-          items: [
-            {
-              item_id: "ONE_TIME_CONSULTATION",
-              item_name: "Online Video Consultation - Selenite Care",
-              price: consultation.packagePrice,
-              item_category: "Consultation",
-              quantity: 1,
-            },
-          ],
-        }),
-      ]);
+        await Promise.allSettled([
+          sendFacebookCAPIEvent({
+            eventName: "Purchase",
+            value: consultation.packagePrice,
+            currency: "BDT",
+            transactionId: consultation.booking.id,
+            email: analyticsUser?.email ?? undefined,
+            phone: analyticsUser?.phone ?? undefined,
+            name: analyticsUser?.name ?? undefined,
+          }),
+          sendGA4Event({
+            eventName: "purchase",
+            value: consultation.packagePrice,
+            currency: "BDT",
+            transactionId: consultation.booking.id,
+            items: [
+              {
+                item_id: "ONE_TIME_CONSULTATION",
+                item_name: "Online Video Consultation - Selenite Care",
+                price: consultation.packagePrice,
+                item_category: "Consultation",
+                quantity: 1,
+              },
+            ],
+          }),
+        ]);
+      }
     } catch (error) {
       console.error("One-time consultation analytics dispatch failed:", error);
     }

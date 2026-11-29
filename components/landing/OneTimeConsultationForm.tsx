@@ -36,6 +36,7 @@ const BENEFITS = [
   "Personalized product recommendations",
 ];
 type OneTimeConsultationFormProps = {
+  enabled: boolean;
   showPackageSummary?: boolean;
   price: number;
   isPricingLoading?: boolean;
@@ -43,11 +44,18 @@ type OneTimeConsultationFormProps = {
 };
 
 export default function OneTimeConsultationForm({
+  enabled,
+  ...props
+}: OneTimeConsultationFormProps) {
+  return enabled ? <ConsultationForm {...props} /> : null;
+}
+
+function ConsultationForm({
   showPackageSummary = true,
   price,
   isPricingLoading = false,
   initialError = "",
-}: OneTimeConsultationFormProps) {
+}: Omit<OneTimeConsultationFormProps, "enabled">) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState<string | undefined>();
   const [email, setEmail] = useState("");

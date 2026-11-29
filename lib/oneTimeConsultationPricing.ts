@@ -1,4 +1,5 @@
 export type OneTimeConsultationPricing = {
+  enabled: boolean;
   currentPrice: number;
   originalPrice: number;
   offerLabel: string;
@@ -8,6 +9,7 @@ export type OneTimeConsultationPricing = {
 };
 
 export const DEFAULT_ONE_TIME_CONSULTATION_PRICING: OneTimeConsultationPricing = {
+  enabled: false,
   currentPrice: 0,
   originalPrice: 0,
   offerLabel: "",
@@ -20,6 +22,7 @@ export function normalizeOneTimeConsultationPricing(
   value?: Partial<OneTimeConsultationPricing> | null,
 ): OneTimeConsultationPricing {
   return {
+    enabled: value?.enabled === true,
     currentPrice:
       typeof value?.currentPrice === "number" &&
       Number.isFinite(value.currentPrice) &&
