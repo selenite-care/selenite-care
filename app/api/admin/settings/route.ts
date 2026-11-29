@@ -1,7 +1,8 @@
 import NextAuth from "next-auth";
+import { revalidatePath } from "next/cache";
 import { authConfig } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { updateSetting } from "@/lib/settings";
+import { ONE_TIME_CONSULTATION_ENABLED, updateSetting } from "@/lib/settings";
 
 const { auth } = NextAuth(authConfig);
 
@@ -93,6 +94,12 @@ export async function PATCH(request: Request) {
       updateSetting(setting.key, setting.value, session?.user.id),
     ),
   );
+
+  if (normalizedUpdates.some(({ key }) => key === ONE_TIME_CONSULTATION_ENABLED)) {
+    for (const path of ["/", "/services", "/sitemap.xml", "/api/settings/public"]) {
+      revalidatePath(path);
+    }
+  }
 
   const settings = await db.appSetting.findMany({
     orderBy: {

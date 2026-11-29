@@ -497,7 +497,7 @@ export default function MembershipSection({
             </p>
           </div>
 
-          <ViewportAnimatedSection className="step-card-trigger mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <ViewportAnimatedSection className={`step-card-trigger mt-10 grid grid-cols-1 gap-6 ${oneTimeConsultation.enabled ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             <DirectConsultationCard pricing={oneTimeConsultation} />
             <ClassicMembershipCard price={classicPrice} />
             {steps.map((step, index) => {

@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { isOneTimeConsultationEnabled } from "@/lib/settings";
+
+export const revalidate = 60;
 
 const baseUrl = "https://selenitecare.com";
 
@@ -16,28 +19,36 @@ const staticPages: Array<{
   { path: "/blog", changeFrequency: "weekly", priority: 0.8 },
   { path: "/landing", changeFrequency: "weekly", priority: 0.8 },
   { path: "/appointment", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/one-time-consultation", changeFrequency: "weekly", priority: 0.8 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const posts = await db.blogPost.findMany({
-    where: { status: "PUBLISHED" },
-    select: {
-      slug: true,
-      updatedAt: true,
-    },
-    orderBy: {
-      updatedAt: "desc",
-    },
-  });
+  const [consultationEnabled, posts] = await Promise.all([
+    isOneTimeConsultationEnabled(),
+    db.blogPost.findMany({
+      where: { status: "PUBLISHED" },
+      select: {
+        slug: true,
+        updatedAt: true,
+      },
+      orderBy: {
+        updatedAt: "desc",
+      },
+    }),
+  ]);
 
   return [
-    ...staticPages.map((page) => ({
-      url: `${baseUrl}${page.path}`,
-      lastModified: now,
-      changeFrequency: page.changeFrequency,
-      priority: page.priority,
-    })),
+    ...staticPages
+      .filter(
+        (page) => consultationEnabled || page.path !== "/one-time-consultation",
+      )
+      .map((page) => ({
+        url: `${baseUrl}${page.path}`,
+        lastModified: now,
+        changeFrequency: page.changeFrequency,
+        priority: page.priority,
+      })),
     ...posts.map((post) => ({
       url: `${baseUrl}/blog/${post.slug}`,
       lastModified: post.updatedAt,

@@ -11,11 +11,13 @@ import {
   MEMBERSHIP_PLATINUM_PRICE,
   MEMBERSHIP_SIGNATURE_ORIGINAL,
   MEMBERSHIP_SIGNATURE_PRICE,
+  ONE_TIME_CONSULTATION_ENABLED,
   ONE_TIME_CONSULTATION_OFFER_ENABLED,
   ONE_TIME_CONSULTATION_OFFER_EXPIRY,
   ONE_TIME_CONSULTATION_OFFER_LABEL,
   ONE_TIME_CONSULTATION_ORIGINAL_PRICE,
   ONE_TIME_CONSULTATION_PRICE,
+  parseSettingBoolean,
 } from "@/lib/settings";
 
 export const runtime = "nodejs";
@@ -33,6 +35,7 @@ export async function GET() {
     await Promise.all([
       getProductDiscount(),
       getSettings([
+        ONE_TIME_CONSULTATION_ENABLED,
         ONE_TIME_CONSULTATION_PRICE,
         ONE_TIME_CONSULTATION_ORIGINAL_PRICE,
         ONE_TIME_CONSULTATION_OFFER_LABEL,
@@ -70,6 +73,7 @@ export async function GET() {
     discountPercent: number;
     discountLabel: string;
     oneTimeConsultation: {
+      enabled: boolean;
       currentPrice: number;
       originalPrice: number;
       offerLabel: string;
@@ -97,6 +101,9 @@ export async function GET() {
     discountPercent: percent,
     discountLabel: label,
     oneTimeConsultation: {
+      enabled: parseSettingBoolean(
+        consultationSettings[ONE_TIME_CONSULTATION_ENABLED] ?? "true",
+      ),
       currentPrice,
       originalPrice,
       offerLabel,
@@ -153,12 +160,6 @@ function parseSettingNumber(value: string | undefined) {
   const numberValue = Number(value);
 
   return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : null;
-}
-
-function parseSettingBoolean(value: string | undefined) {
-  return ["true", "1", "yes", "on"].includes(
-    value?.trim().toLowerCase() ?? "",
-  );
 }
 
 function parseNonNegativeSettingNumber(

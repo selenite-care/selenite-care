@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import OneTimeConsultationAvailabilityNote from "@/components/consultations/OneTimeConsultationAvailabilityNote";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { formatDateOnly } from "@/lib/dateUtils";
 
@@ -150,6 +151,7 @@ export default function DoctorOneTimeConsultationsPage() {
           View online video consultation clients, preferred dates, and payment
           status.
         </p>
+        <OneTimeConsultationAvailabilityNote />
       </div>
 
       <div className="mt-8 rounded-lg border border-black/10 bg-background p-4 dark:border-white/10">

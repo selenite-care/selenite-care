@@ -14,6 +14,7 @@ export const MEMBERSHIP_SIGNATURE_PRICE = "membership_signature_price";
 export const MEMBERSHIP_SIGNATURE_ORIGINAL = "membership_signature_original";
 export const MEMBERSHIP_CRYSTAL_PRICE = "membership_crystal_price";
 export const MEMBERSHIP_PLATINUM_PRICE = "membership_platinum_price";
+export const ONE_TIME_CONSULTATION_ENABLED = "one_time_consultation_enabled";
 export const ONE_TIME_CONSULTATION_PRICE = "one_time_consultation_price";
 export const ONE_TIME_CONSULTATION_ORIGINAL_PRICE =
   "one_time_consultation_original_price";
@@ -56,6 +57,16 @@ export async function getSettings(
     values[setting.key] = setting.value;
     return values;
   }, {});
+}
+
+export function parseSettingBoolean(value: string | null | undefined) {
+  return ["true", "1", "yes", "on"].includes(value?.trim().toLowerCase() ?? "");
+}
+
+export async function isOneTimeConsultationEnabled(): Promise<boolean> {
+  return parseSettingBoolean(
+    (await getSetting(ONE_TIME_CONSULTATION_ENABLED)) ?? "true",
+  );
 }
 
 export async function updateSetting(

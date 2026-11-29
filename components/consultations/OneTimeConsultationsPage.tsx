@@ -1,5 +1,7 @@
 "use client";
 
+import OneTimeConsultationAvailabilityNote from "./OneTimeConsultationAvailabilityNote";
+
 import Link from "next/link";
 import { Copy, Download, MessageCircle, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -344,6 +346,7 @@ export default function OneTimeConsultationsPage({
         <p className="mt-3 text-sm leading-6 text-foreground/70">
           Review paid and pending online video consultation bookings.
         </p>
+        <OneTimeConsultationAvailabilityNote />
       </div>
 
       <div className="mt-8 rounded-lg border border-[#B87B68] bg-[#FFF8E6] p-5 text-[#2B2B2B] dark:bg-[#33291C] dark:text-[#F0EDE8]">

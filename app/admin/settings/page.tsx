@@ -29,6 +29,7 @@ const MEMBERSHIP_SIGNATURE_PRICE = "membership_signature_price";
 const MEMBERSHIP_SIGNATURE_ORIGINAL = "membership_signature_original";
 const MEMBERSHIP_CRYSTAL_PRICE = "membership_crystal_price";
 const MEMBERSHIP_PLATINUM_PRICE = "membership_platinum_price";
+const ONE_TIME_CONSULTATION_ENABLED = "one_time_consultation_enabled";
 const ONE_TIME_CONSULTATION_PRICE = "one_time_consultation_price";
 const ONE_TIME_CONSULTATION_ORIGINAL_PRICE =
   "one_time_consultation_original_price";
@@ -52,6 +53,7 @@ const DEFAULT_VALUES: Record<string, string> = {
   [MEMBERSHIP_SIGNATURE_ORIGINAL]: "2190",
   [MEMBERSHIP_CRYSTAL_PRICE]: "4500",
   [MEMBERSHIP_PLATINUM_PRICE]: "12500",
+  [ONE_TIME_CONSULTATION_ENABLED]: "true",
   [ONE_TIME_CONSULTATION_PRICE]: "99",
   [ONE_TIME_CONSULTATION_ORIGINAL_PRICE]: "500",
   [ONE_TIME_CONSULTATION_OFFER_LABEL]: "",
@@ -459,6 +461,20 @@ export default function AdminSettingsPage() {
           </div>
 
           <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <SettingToggle
+              label="Show Online Video Consultation to clients"
+              note="Turning this off hides the offer and stops new bookings. Existing bookings are unaffected."
+              checked={["true", "1", "yes", "on"].includes(
+                values[ONE_TIME_CONSULTATION_ENABLED]?.trim().toLowerCase() ?? "",
+              )}
+              onChange={(checked) =>
+                updateValue(ONE_TIME_CONSULTATION_ENABLED, String(checked))
+              }
+              updatedAt={formatUpdatedAt(
+                getUpdatedAt(settings, ONE_TIME_CONSULTATION_ENABLED),
+              )}
+            />
+
             <SettingInput
               label="Current Price (BDT)"
               type="number"

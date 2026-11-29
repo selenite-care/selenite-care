@@ -1548,7 +1548,7 @@ function LandingPageContent() {
           </div>
         </section>
 
-        <section
+        {oneTimeConsultationPricing.enabled ? <section
           id="online-video-consultation"
           className="border-y border-[#EADDCD] bg-[#FFFDF8] px-6 py-14 dark:border-[#3D3530] dark:bg-[#181512]"
         >
@@ -1623,6 +1623,7 @@ function LandingPageContent() {
 
               <div className="min-w-0 lg:[&>section]:max-w-none">
                 <OneTimeConsultationForm
+                  enabled={oneTimeConsultationPricing.enabled}
                   showPackageSummary={false}
                   price={oneTimeConsultationPricing.currentPrice}
                   isPricingLoading={isConsultationPricingLoading}
@@ -1631,7 +1632,7 @@ function LandingPageContent() {
               </div>
             </div>
           </div>
-        </section>
+        </section> : null}
 
         <section className="bg-[#F8F5F0] px-6 py-12 dark:bg-[#141210]">
           <div className="mx-auto w-full max-w-6xl">

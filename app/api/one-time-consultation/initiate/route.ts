@@ -10,6 +10,7 @@ import {
 } from "@/lib/eps";
 import {
   getSetting,
+  isOneTimeConsultationEnabled,
   ONE_TIME_CONSULTATION_PRICE,
 } from "@/lib/settings";
 import { getSlotBlockingBookingWhere } from "@/lib/oneTimeConsultation";
@@ -54,6 +55,13 @@ export async function POST(request: Request) {
   let bookingId: string | null = null;
 
   try {
+    if (!(await isOneTimeConsultationEnabled())) {
+      return Response.json(
+        { error: "Online Video Consultation is currently unavailable" },
+        { status: 403 },
+      );
+    }
+
     const body = (await request.json().catch(() => null)) as
       | InitiateConsultationPayload
       | null;
