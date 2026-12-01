@@ -40,13 +40,11 @@ const shortReport: ConsultationReportData = {
     {
       name: "Gentle Hydrating Cleanser / মৃদু ক্লিনজার",
       type: "Cleanser",
-      price: 1250,
       doctorNote: "Use morning and night without rubbing the skin.",
     },
     {
       name: "Barrier Support Moisturizer",
       type: "Moisturizer",
-      price: 1650,
       doctorNote: "Apply after cleansing on slightly damp skin.",
     },
   ],
@@ -61,7 +59,6 @@ const shortReport: ConsultationReportData = {
 const longProducts = Array.from({ length: 30 }, (_, index) => ({
   name: `Recommended Product ${index + 1} / প্রস্তাবিত পণ্য ${index + 1}`,
   type: index % 2 === 0 ? "Serum" : "Moisturizer",
-  price: 900 + index * 75,
   doctorNote:
     "Introduce gradually and monitor comfort. অল্প পরিমাণে শুরু করুন এবং জ্বালা, শুষ্কতা বা অস্বস্তি হলে ব্যবহার বন্ধ করে যোগাযোগ করুন।",
 }));

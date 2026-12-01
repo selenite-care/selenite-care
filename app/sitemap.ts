@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { productPath } from "@/lib/productPath";
 import { isOneTimeConsultationEnabled } from "@/lib/settings";
 
 export const revalidate = 60;
@@ -13,6 +14,7 @@ const staticPages: Array<{
 }> = [
   { path: "", changeFrequency: "weekly", priority: 1 },
   { path: "/services", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/products", changeFrequency: "weekly", priority: 0.9 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.6 },
@@ -24,7 +26,7 @@ const staticPages: Array<{
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const [consultationEnabled, posts] = await Promise.all([
+  const [consultationEnabled, posts, products] = await Promise.all([
     isOneTimeConsultationEnabled(),
     db.blogPost.findMany({
       where: { status: "PUBLISHED" },
@@ -35,6 +37,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       orderBy: {
         updatedAt: "desc",
       },
+    }),
+    db.product.findMany({
+      where: { isVisible: true, slug: { not: null } },
+      select: { slug: true, updatedAt: true },
+      orderBy: { slug: "asc" },
     }),
   ]);
 
@@ -55,5 +62,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
+    ...products.flatMap(({ slug, updatedAt }) =>
+      slug
+        ? [{
+            url: `${baseUrl}${productPath(slug)}`,
+            lastModified: updatedAt,
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+          }]
+        : [],
+    ),
   ];
 }

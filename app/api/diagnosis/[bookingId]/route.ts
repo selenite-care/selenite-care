@@ -131,6 +131,7 @@ export async function GET(_request: Request, context: RouteContext) {
               product: {
                 select: {
                   id: true,
+                  slug: true,
                   name: true,
                   type: true,
                   price: true,
@@ -361,6 +362,7 @@ export async function PUT(request: Request, context: RouteContext) {
             product: {
               select: {
                 id: true,
+                slug: true,
                 name: true,
                 type: true,
                 price: true,

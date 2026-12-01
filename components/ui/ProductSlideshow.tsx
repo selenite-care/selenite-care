@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { productPath } from "@/lib/productPath";
 
 type ProductSlide = {
   id: string;
+  slug: string | null;
   name: string;
   type: string;
   price: number;
@@ -92,7 +94,7 @@ export default function ProductSlideshow({
               return (
                 <Link
                   key={`${product.id}-${index}`}
-                  href={`/products?search=${encodeURIComponent(product.name)}`}
+                  href={productPath(product.slug || product.id)}
                   className="group flex w-[230px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[#EADDCD] bg-white shadow-[0_10px_28px_rgba(43,43,43,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(184,123,104,0.16)] dark:border-[#3D3530] dark:bg-[#242220] sm:w-[250px]"
                 >
                   <div className="relative flex aspect-square items-center justify-center bg-[#F8F5F0] dark:bg-[#1A1814]">

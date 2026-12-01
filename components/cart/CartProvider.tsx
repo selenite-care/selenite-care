@@ -15,6 +15,7 @@ const CART_STORAGE_KEY = "selenite-cart";
 
 export type CartItem = {
   productId: string;
+  slug?: string | null;
   name: string;
   price: number;
   quantity: number;
@@ -23,6 +24,7 @@ export type CartItem = {
 
 type CartProductInput = {
   productId: string;
+  slug?: string | null;
   name: string;
   price: number;
   type: string;
@@ -71,7 +73,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (existingItem) {
         return currentItems.map((item) =>
           item.productId === product.productId
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, slug: product.slug ?? item.slug, quantity: item.quantity + 1 }
             : item,
         );
       }

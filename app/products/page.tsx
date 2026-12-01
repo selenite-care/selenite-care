@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -12,8 +13,9 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
-import { trackAddToCart, trackViewItem } from "@/lib/analytics";
+import { trackAddToCart } from "@/lib/analytics";
 import { getProductDiscount } from "@/lib/membershipDiscounts";
+import { productPath } from "@/lib/productPath";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,7 @@ type StockStatus = "AVAILABLE" | "LIMITED" | "OUT_OF_STOCK";
 
 type Product = {
   id: string;
+  slug: string | null;
   name: string;
   type: string;
   price: number;
@@ -176,7 +179,6 @@ function ProductsPageContent() {
     useState<ClientMembership | null>(null);
   const [page, setPage] = useState(initialPage);
   const [products, setProducts] = useState<Product[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
   const [types, setTypes] = useState<string[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -480,22 +482,6 @@ function ProductsPageContent() {
   }, [recentlyAddedId]);
 
   useEffect(() => {
-    if (!selectedProduct) {
-      return;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setSelectedProduct(null);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedProduct]);
-
-  useEffect(() => {
     if (!isCategoryMenuOpen) {
       return;
     }
@@ -534,6 +520,7 @@ function ProductsPageContent() {
   function handleAddToCart(product: Product) {
     addItem({
       productId: product.id,
+      slug: product.slug,
       name: product.name,
       price: product.price,
       type: product.type,
@@ -547,26 +534,6 @@ function ProductsPageContent() {
     });
     setRecentlyAddedId(product.id);
   }
-
-  function handleViewProduct(product: Product) {
-    trackViewItem({
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      category: product.type,
-    });
-    setSelectedProduct(product);
-  }
-
-  function handleModalAddToCart(product: Product) {
-    handleAddToCart(product);
-    setSelectedProduct(null);
-  }
-
-  const selectedStatusColor = STOCK_STATUS_COLORS.AVAILABLE;
-  const selectedProductDiscountedPrice = selectedProduct
-    ? getDiscountedPrice(selectedProduct.price, globalDiscountPercent)
-    : 0;
 
   return (
     <main
@@ -1019,10 +986,8 @@ function ProductsPageContent() {
                       boxShadow: "0 10px 28px rgba(43,43,43,0.06)",
                       opacity: 1,
                       transition: "all 0.3s ease",
-                      cursor: "pointer",
                     }}
-                    className="product-card cursor-pointer transition-all duration-300 dark:bg-[#242220]"
-                    onClick={() => handleViewProduct(product)}
+                    className="product-card transition-all duration-300 dark:bg-[#242220]"
                     onMouseEnter={(event) => {
                       event.currentTarget.style.transform = "translateY(-4px)";
                       event.currentTarget.style.boxShadow =
@@ -1034,6 +999,11 @@ function ProductsPageContent() {
                         "0 10px 28px rgba(43,43,43,0.06)";
                     }}
                   >
+                    <Link
+                      href={productPath(product.slug || product.id)}
+                      aria-label={product.name}
+                      className="absolute inset-0 z-20 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#B87B68]"
+                    />
                     {isDoctorRecommended ? (
                       <span
                         style={{
@@ -1266,10 +1236,7 @@ function ProductsPageContent() {
 
                       <button
                         type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          handleAddToCart(product);
-                        }}
+                        onClick={() => handleAddToCart(product)}
                         style={{
                           height: 46,
                           width: "100%",
@@ -1288,7 +1255,7 @@ function ProductsPageContent() {
                               ? "#2B2B2B"
                               : "#F8F5F0",
                         }}
-                        className="product-add-button"
+                        className="product-add-button relative z-30"
                         onMouseEnter={(event) => {
                           if (recentlyAddedId === product.id) {
                             return;
@@ -1360,140 +1327,6 @@ function ProductsPageContent() {
         )}
       </div>
 
-      {selectedProduct ? (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 py-4 sm:px-4 sm:py-6"
-          onClick={() => setSelectedProduct(null)}
-          role="presentation"
-        >
-          <div
-            className="relative max-h-[86dvh] w-[calc(100%_-_2rem)] max-w-[350px] overflow-y-auto rounded-xl border border-[#E8DDD0] bg-white shadow-2xl dark:border-[#3D3530] dark:bg-[#242220] sm:max-h-[90vh] sm:w-full sm:max-w-[420px]"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${selectedProduct.name} product details`}
-          >
-            <div className="relative aspect-square w-full overflow-hidden bg-[#F8F5F0] dark:bg-[#1A1814]">
-              <button
-                type="button"
-                onClick={() => setSelectedProduct(null)}
-                className="absolute right-2.5 top-2.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white/95 text-[#2B2B2B] shadow-md transition-colors hover:bg-[#F8F5F0] dark:border-white/10 dark:bg-[#1A1814]/95 dark:text-[#F0EDE8] dark:hover:bg-[#242220] sm:right-3 sm:top-3 sm:h-10 sm:w-10"
-                aria-label="Close product details"
-              >
-                <X className="h-4 w-4 sm:h-5 sm:w-5" />
-              </button>
-
-              {selectedProduct.image ? (
-                <ProductImage
-                  src={selectedProduct.image}
-                  alt={selectedProduct.name}
-                  sizes="(max-width: 639px) min(350px, calc(100vw - 2rem)), 420px"
-                  initials={getInitials(selectedProduct.name)}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center">
-                  <span
-                    className="text-5xl font-bold text-[#B87B68]"
-                    style={{ fontFamily: "Playfair Display, serif" }}
-                  >
-                    {getInitials(selectedProduct.name)}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-4 p-4 sm:space-y-5 sm:p-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#EADDCD] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8C7355] dark:bg-[#3D3530] dark:text-[#D4B47A]">
-                    {selectedProduct.type}
-                  </span>
-                  <span
-                    style={{
-                      background: selectedStatusColor.bg,
-                      borderColor: selectedStatusColor.border,
-                      color: selectedStatusColor.text,
-                    }}
-                    className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em]"
-                  >
-                    <span
-                      style={{ background: selectedStatusColor.dot }}
-                      className="h-1.5 w-1.5 rounded-full"
-                    />
-                    {STOCK_STATUS_LABELS.AVAILABLE}
-                  </span>
-                </div>
-
-                <h2
-                  className="mt-3 text-2xl font-bold leading-tight text-[#2B2B2B] dark:text-[#F0EDE8] sm:mt-4 sm:text-3xl"
-                  style={{ fontFamily: "Playfair Display, serif" }}
-                >
-                  {selectedProduct.name}
-                </h2>
-
-                <div className="mt-3">
-                  {hasGlobalProductDiscount ? (
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <span className="text-base font-semibold text-[#8C7967] line-through decoration-[#8C7967] dark:text-[#8A7D75]">
-                        {formatBdt(selectedProduct.price)}
-                      </span>
-                      <span className="rounded-full bg-red-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-red-700 dark:bg-red-950/40 dark:text-red-300">
-                        {globalDiscountPercent}% OFF
-                      </span>
-                    </div>
-                  ) : null}
-                  <p
-                    className="text-2xl font-extrabold text-[#B87B68] sm:text-3xl"
-                    style={{ fontFamily: "Playfair Display, serif" }}
-                  >
-                    {formatBdt(
-                      hasGlobalProductDiscount
-                        ? selectedProductDiscountedPrice
-                        : selectedProduct.price,
-                    )}
-                  </p>
-                </div>
-
-                {selectedProduct.skinType ? (
-                  <span className="mt-3 inline-flex rounded-full border border-[#E8DDD0] bg-[#FBF9F6] px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#A8916F] dark:border-[#3D3530] dark:bg-[#1A1814] dark:text-[#D4B47A]">
-                    For {selectedProduct.skinType} Skin
-                  </span>
-                ) : null}
-              </div>
-
-              {selectedProduct.description ? (
-                <section>
-                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#2B2B2B] dark:text-[#F0EDE8]">
-                    About this Product
-                  </h3>
-                  <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#8C7967] dark:text-[#8A7D75] sm:leading-7">
-                    {selectedProduct.description}
-                  </p>
-                </section>
-              ) : null}
-
-              {selectedProduct.ingredients ? (
-                <section>
-                  <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#2B2B2B] dark:text-[#F0EDE8]">
-                    Ingredients
-                  </h3>
-                  <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#8C7967] dark:text-[#8A7D75] sm:leading-7">
-                    {selectedProduct.ingredients}
-                  </p>
-                </section>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => handleModalAddToCart(selectedProduct)}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#2B2B2B] px-5 text-sm font-semibold text-[#F8F5F0] transition-colors hover:bg-[#B87B68] dark:bg-[#B87B68] dark:text-[#141210] dark:hover:bg-[#D4B47A] sm:h-12 sm:rounded-xl"
-              >
-                Order Now
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       <style>{`
         @media (max-width: 639px) {
@@ -1618,6 +1451,170 @@ function ProductsPageContent() {
         }
       `}</style>
     </main>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Retained as an alternate catalog presentation.
+function ProductDetailsPopup({
+  selectedProduct,
+  hasGlobalProductDiscount,
+  globalDiscountPercent,
+  onClose,
+  onAddToCart,
+}: {
+  selectedProduct: Product;
+  hasGlobalProductDiscount: boolean;
+  globalDiscountPercent: number;
+  onClose: () => void;
+  onAddToCart: (product: Product) => void;
+}) {
+  const selectedStatusColor = STOCK_STATUS_COLORS.AVAILABLE;
+  const selectedProductDiscountedPrice = getDiscountedPrice(
+    selectedProduct.price,
+    globalDiscountPercent,
+  );
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 py-4 sm:px-4 sm:py-6"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        className="relative max-h-[86dvh] w-[calc(100%_-_2rem)] max-w-[350px] overflow-y-auto rounded-xl border border-[#E8DDD0] bg-white shadow-2xl dark:border-[#3D3530] dark:bg-[#242220] sm:max-h-[90vh] sm:w-full sm:max-w-[420px]"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${selectedProduct.name} product details`}
+      >
+        <div className="relative aspect-square w-full overflow-hidden bg-[#F8F5F0] dark:bg-[#1A1814]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-2.5 top-2.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white/95 text-[#2B2B2B] shadow-md transition-colors hover:bg-[#F8F5F0] dark:border-white/10 dark:bg-[#1A1814]/95 dark:text-[#F0EDE8] dark:hover:bg-[#242220] sm:right-3 sm:top-3 sm:h-10 sm:w-10"
+            aria-label="Close product details"
+          >
+            <X className="h-4 w-4 sm:h-5 sm:w-5" />
+          </button>
+
+          {selectedProduct.image ? (
+            <ProductImage
+              src={selectedProduct.image}
+              alt={selectedProduct.name}
+              sizes="(max-width: 639px) min(350px, calc(100vw - 2rem)), 420px"
+              initials={getInitials(selectedProduct.name)}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <span
+                className="text-5xl font-bold text-[#B87B68]"
+                style={{ fontFamily: "Playfair Display, serif" }}
+              >
+                {getInitials(selectedProduct.name)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4 p-4 sm:space-y-5 sm:p-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#EADDCD] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8C7355] dark:bg-[#3D3530] dark:text-[#D4B47A]">
+                {selectedProduct.type}
+              </span>
+              <span
+                style={{
+                  background: selectedStatusColor.bg,
+                  borderColor: selectedStatusColor.border,
+                  color: selectedStatusColor.text,
+                }}
+                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em]"
+              >
+                <span
+                  style={{ background: selectedStatusColor.dot }}
+                  className="h-1.5 w-1.5 rounded-full"
+                />
+                {STOCK_STATUS_LABELS.AVAILABLE}
+              </span>
+            </div>
+
+            <h2
+              className="mt-3 text-2xl font-bold leading-tight text-[#2B2B2B] dark:text-[#F0EDE8] sm:mt-4 sm:text-3xl"
+              style={{ fontFamily: "Playfair Display, serif" }}
+            >
+              {selectedProduct.name}
+            </h2>
+
+            <div className="mt-3">
+              {hasGlobalProductDiscount ? (
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="text-base font-semibold text-[#8C7967] line-through decoration-[#8C7967] dark:text-[#8A7D75]">
+                    {formatBdt(selectedProduct.price)}
+                  </span>
+                  <span className="rounded-full bg-red-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                    {globalDiscountPercent}% OFF
+                  </span>
+                </div>
+              ) : null}
+              <p
+                className="text-2xl font-extrabold text-[#B87B68] sm:text-3xl"
+                style={{ fontFamily: "Playfair Display, serif" }}
+              >
+                {formatBdt(
+                  hasGlobalProductDiscount
+                    ? selectedProductDiscountedPrice
+                    : selectedProduct.price,
+                )}
+              </p>
+            </div>
+
+            {selectedProduct.skinType ? (
+              <span className="mt-3 inline-flex rounded-full border border-[#E8DDD0] bg-[#FBF9F6] px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#A8916F] dark:border-[#3D3530] dark:bg-[#1A1814] dark:text-[#D4B47A]">
+                For {selectedProduct.skinType} Skin
+              </span>
+            ) : null}
+          </div>
+
+          {selectedProduct.description ? (
+            <section>
+              <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#2B2B2B] dark:text-[#F0EDE8]">
+                About this Product
+              </h3>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#8C7967] dark:text-[#8A7D75] sm:leading-7">
+                {selectedProduct.description}
+              </p>
+            </section>
+          ) : null}
+
+          {selectedProduct.ingredients ? (
+            <section>
+              <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#2B2B2B] dark:text-[#F0EDE8]">
+                Ingredients
+              </h3>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#8C7967] dark:text-[#8A7D75] sm:leading-7">
+                {selectedProduct.ingredients}
+              </p>
+            </section>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => { onAddToCart(selectedProduct); onClose(); }}
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#2B2B2B] px-5 text-sm font-semibold text-[#F8F5F0] transition-colors hover:bg-[#B87B68] dark:bg-[#B87B68] dark:text-[#141210] dark:hover:bg-[#D4B47A] sm:h-12 sm:rounded-xl"
+          >
+            Order Now
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -7,19 +7,15 @@ import {
   isCheckoutDeliveryArea,
   type CheckoutDeliveryArea,
 } from "@/lib/deliveryCharges";
-import {
-  calculateOrderTotal,
-  getProductDiscount,
-} from "@/lib/membershipDiscounts";
 import { createNotification, NOTIFICATION_TYPES } from "@/lib/notifications";
+import {
+  calculateProductDiscountAmount,
+  getCheckoutProductDiscount,
+} from "@/lib/productPricing";
 import {
   COD_ENABLED,
   COD_INSIDE_DHAKA_ONLY,
-  getSetting,
   getSettings,
-  PRODUCT_DISCOUNT_ENABLED,
-  PRODUCT_DISCOUNT_LABEL,
-  PRODUCT_DISCOUNT_PERCENT,
 } from "@/lib/settings";
 import type { PaymentMethod } from "@prisma/client";
 
@@ -132,16 +128,6 @@ function buildOrderNote({
 
 function parseBooleanSetting(value: string | null) {
   return ["true", "1", "yes", "on"].includes(value?.trim().toLowerCase() ?? "");
-}
-
-function parseDiscountPercent(value: string | null) {
-  const percent = Number(value ?? 0);
-
-  if (!Number.isFinite(percent)) {
-    return 0;
-  }
-
-  return Math.min(100, Math.max(0, percent));
 }
 
 export async function POST(request: Request) {
@@ -288,58 +274,19 @@ export async function POST(request: Request) {
     return sum + (product?.price ?? 0) * item.quantity;
   }, 0);
 
-  const activeMembership = await db.membership.findFirst({
-    where: {
-      userId: session.user.id,
-      status: "ACTIVE",
-      expiresAt: {
-        gt: new Date(),
-      },
-      tier: {
-        in: ["CRYSTAL", "PLATINUM"],
-      },
-    },
-    select: {
-      tier: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-  const [globalDiscountEnabledValue, globalDiscountPercentValue, globalDiscountLabel] =
-    await Promise.all([
-      getSetting(PRODUCT_DISCOUNT_ENABLED),
-      getSetting(PRODUCT_DISCOUNT_PERCENT),
-      getSetting(PRODUCT_DISCOUNT_LABEL),
-    ]);
-  const membershipDiscountPercent = getProductDiscount(activeMembership?.tier);
-  const globalDiscountPercent = parseBooleanSetting(globalDiscountEnabledValue)
-    ? parseDiscountPercent(globalDiscountPercentValue)
-    : 0;
-  const appliedDiscountPercent = Math.max(
-    membershipDiscountPercent,
-    globalDiscountPercent,
-  );
-  const appliedDiscountSource =
-    appliedDiscountPercent > 0
-      ? appliedDiscountPercent === membershipDiscountPercent &&
-        membershipDiscountPercent >= globalDiscountPercent &&
-        activeMembership
-        ? `${activeMembership.tier} membership discount`
-        : globalDiscountLabel?.trim() || "global product discount"
-      : null;
-  const orderBreakdown = calculateOrderTotal(
+  const { percent: appliedDiscountPercent, label: appliedDiscountSource } =
+    await getCheckoutProductDiscount(session.user.id);
+  const discountAmount = calculateProductDiscountAmount(
     serverSubtotalAmount,
+    appliedDiscountPercent,
+  );
+  const totalAmount = serverSubtotalAmount - discountAmount + deliveryCharge;
+  const orderBreakdown = {
+    subtotal: serverSubtotalAmount,
+    discountPercent: appliedDiscountPercent,
+    discountAmount,
     deliveryCharge,
-    null,
-  );
-  orderBreakdown.discountPercent = appliedDiscountPercent;
-  orderBreakdown.discountAmount = Math.round(
-    (serverSubtotalAmount * appliedDiscountPercent) / 100,
-  );
-  orderBreakdown.total =
-    serverSubtotalAmount - orderBreakdown.discountAmount + deliveryCharge;
-  const totalAmount = orderBreakdown.total;
+  };
   const appliedDiscountNote =
     appliedDiscountSource && appliedDiscountPercent > 0
       ? `Applied Discount: ${appliedDiscountPercent}% (${appliedDiscountSource})`

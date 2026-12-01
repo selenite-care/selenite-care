@@ -5,7 +5,6 @@ import PDFDocument from "pdfkit";
 export type ConsultationReportProduct = {
   name: string;
   type: string;
-  price: number;
   doctorNote: string;
 };
 
@@ -126,10 +125,6 @@ function formatConsultationTime(value?: string | null) {
   if (hour > 23 || minute > 59) return time;
 
   return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
-}
-
-function formatBdt(value: number) {
-  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value)} BDT`;
 }
 
 function formatSpecialization(value: string) {
@@ -399,7 +394,7 @@ function buildProductLines(
     const itemKey = `product-${index}`;
     return [
       ...wrapFlowText(doc, `${index + 1}. ${product.name}`, width, "bold"),
-      ...wrapFlowText(doc, `${product.type} | ${formatBdt(product.price)}`, width, "meta", 12),
+      ...wrapFlowText(doc, product.type, width, "meta", 12),
       ...(product.doctorNote
         ? wrapFlowText(doc, product.doctorNote, width, "body", 12)
         : []),
