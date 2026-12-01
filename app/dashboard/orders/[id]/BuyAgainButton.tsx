@@ -6,6 +6,7 @@ import { useCart } from "@/components/cart/CartProvider";
 
 type BuyAgainItem = {
   productId: string;
+  slug: string | null;
   name: string;
   type: string;
   price: number;
@@ -33,6 +34,7 @@ export default function BuyAgainButton({ items }: { items: BuyAgainItem[] }) {
       for (let count = 0; count < item.quantity; count += 1) {
         addItem({
           productId: item.productId,
+          slug: item.slug,
           name: item.name,
           type: item.type,
           price: item.price,

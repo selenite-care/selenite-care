@@ -47,6 +47,7 @@ async function getFeaturedProducts() {
     },
     select: {
       id: true,
+      slug: true,
       name: true,
       type: true,
       price: true,

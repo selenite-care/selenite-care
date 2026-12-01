@@ -110,6 +110,7 @@ export async function GET(request: Request) {
     where,
     select: {
       id: true,
+      slug: true,
       name: true,
       type: true,
       price: true,

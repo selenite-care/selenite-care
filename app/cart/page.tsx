@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useCart } from "@/components/cart/CartProvider";
 import { trackBeginCheckout } from "@/lib/analytics";
 import { EPS_INITIATION_ERROR_MESSAGE } from "@/lib/paymentMessages";
+import { productPath } from "@/lib/productPath";
 import {
   calculateOrderTotal,
   getProductDiscount,
@@ -511,7 +512,9 @@ function CartPageContent() {
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                           <h3 className="text-lg font-semibold text-[#2B2B2B] dark:text-[#F0EDE8]">
-                            {item.name}
+                            <Link href={productPath(item.slug ?? item.productId)} className="hover:underline">
+                              {item.name}
+                            </Link>
                           </h3>
                           <p className="mt-1 text-sm text-[#8C7967] dark:text-[#8A7D75]">
                             {item.type}
@@ -755,7 +758,9 @@ function CartPageContent() {
                   >
                     <div>
                       <p className="text-sm font-medium text-[#2B2B2B] dark:text-[#F0EDE8]">
-                        {item.name}
+                        <Link href={productPath(item.slug ?? item.productId)} className="hover:underline">
+                          {item.name}
+                        </Link>
                       </p>
                       <p className="mt-1 text-xs text-[#8C7967] dark:text-[#8A7D75]">
                         {item.quantity} x {formatBdt(item.price)}

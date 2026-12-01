@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { productPath } from "@/lib/productPath";
 import { notFound, redirect } from "next/navigation";
 import { MessageCircle, Package } from "lucide-react";
 import { auth } from "@/auth";
@@ -136,6 +137,7 @@ export default async function DashboardOrderDetailsPage(
           product: {
             select: {
               id: true,
+              slug: true,
               name: true,
               type: true,
               image: true,
@@ -161,6 +163,7 @@ export default async function DashboardOrderDetailsPage(
     order.discountPercent > 0 && order.discountAmount > 0;
   const buyAgainItems = order.items.map((item) => ({
     productId: item.product.id,
+    slug: item.product.slug,
     name: item.product.name,
     type: item.product.type,
     price: item.price,
@@ -289,7 +292,7 @@ export default async function DashboardOrderDetailsPage(
                               name={item.product.name}
                             />
                             <Link
-                              href={`/products?search=${encodeURIComponent(item.product.name)}`}
+                              href={productPath(item.product.slug ?? item.product.id)}
                               className="font-semibold text-[#2B2B2B] underline-offset-4 transition-opacity hover:opacity-80 hover:underline dark:text-[#F0EDE8]"
                             >
                               {item.product.name}

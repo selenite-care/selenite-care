@@ -45,7 +45,6 @@ const reportBookingInclude = {
             select: {
               name: true,
               type: true,
-              price: true,
             },
           },
         },
@@ -348,7 +347,6 @@ export function buildConsultationReportData(input: {
       booking.diagnosis?.recommendations.map((recommendation) => ({
         name: recommendation.product.name,
         type: recommendation.product.type,
-        price: recommendation.product.price,
         doctorNote: richTextToPlainText(recommendation.note),
       })) ?? [],
     additionalNotes: richTextToPlainText(

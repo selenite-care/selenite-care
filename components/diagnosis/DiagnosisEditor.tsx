@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { productPath } from "@/lib/productPath";
 import { Package, Plus, Trash2 } from "lucide-react";
 import { formatDateTime } from "@/lib/dateUtils";
 
@@ -13,6 +14,7 @@ type DiagnosisEditorProps = {
 
 type ProductSearchResult = {
   id: string;
+  slug: string | null;
   name: string;
   type: string;
   price: number;
@@ -644,7 +646,7 @@ export default function DiagnosisEditor({
                         />
                         <div className="min-w-0">
                           <Link
-                            href={`/products?search=${encodeURIComponent(product.name)}`}
+                            href={productPath(product.slug ?? product.id)}
                             className="text-base font-bold text-[#2B2B2B] underline-offset-4 transition-opacity hover:opacity-80 hover:underline dark:text-[#F0EDE8]"
                           >
                             {product.name}
@@ -739,7 +741,7 @@ export default function DiagnosisEditor({
                       />
                       <div className="min-w-0">
                         <Link
-                          href={`/products?search=${encodeURIComponent(product.name)}`}
+                          href={productPath(product.slug ?? product.id)}
                           className="text-base font-bold text-[#2B2B2B] underline-offset-4 transition-opacity hover:opacity-80 hover:underline dark:text-[#F0EDE8]"
                         >
                           {product.name}

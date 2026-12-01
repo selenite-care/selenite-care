@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getPaginationMeta, getPaginationParams } from "@/lib/apiPagination";
+import { withUniqueProductSlug } from "@/lib/productSlug";
 import type { StockStatus } from "@prisma/client";
 
 type ProductPayload = {
@@ -129,30 +131,36 @@ export async function POST(request: Request) {
     );
   }
 
-  const product = await db.product.create({
-    data: {
-      name,
-      type,
-      price,
-      description: description || null,
-      ingredients: ingredients || null,
-      image: image || null,
-    },
-    select: {
-      id: true,
-      name: true,
-      type: true,
-      price: true,
-      skinType: true,
-      stockStatus: true,
-      stockNote: true,
-      image: true,
-      description: true,
-      ingredients: true,
-      isVisible: true,
-      createdAt: true,
-    },
-  });
+  const id = randomUUID();
+  const { result: product } = await withUniqueProductSlug(name, id, (slug) =>
+    db.product.create({
+      data: {
+        id,
+        slug,
+        name,
+        type,
+        price,
+        description: description || null,
+        ingredients: ingredients || null,
+        image: image || null,
+      },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        price: true,
+        skinType: true,
+        stockStatus: true,
+        stockNote: true,
+        image: true,
+        description: true,
+        ingredients: true,
+        isVisible: true,
+        createdAt: true,
+        slug: true,
+      },
+    }),
+  );
 
   return Response.json({ product }, { status: 201 });
 }
